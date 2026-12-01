@@ -159,6 +159,11 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * Role
+ */
+export type Role = 'admin' | 'manager' | 'member';
+
+/**
  * Token
  */
 export type Token = {
@@ -202,6 +207,7 @@ export type UserCreate = {
      * Is Superuser
      */
     is_superuser?: boolean;
+    role?: Role;
     /**
      * Full Name
      */
@@ -228,6 +234,7 @@ export type UserPublic = {
      * Is Superuser
      */
     is_superuser?: boolean;
+    role: Role;
     /**
      * Full Name
      */
@@ -264,6 +271,7 @@ export type UserRegister = {
  * UserUpdate
  */
 export type UserUpdate = {
+    role?: Role | null;
     /**
      * Email
      */
@@ -920,6 +928,26 @@ export type itemsUpdateItemResponses = {
 };
 
 export type itemsUpdateItemResponse = itemsUpdateItemResponses[keyof itemsUpdateItemResponses];
+
+export type metricsReadMetricsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/metrics/';
+};
+
+export type metricsReadMetricsResponses = {
+    /**
+     * Response Metrics-Read Metrics
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: string;
+    };
+};
+
+export type metricsReadMetricsResponse = metricsReadMetricsResponses[keyof metricsReadMetricsResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

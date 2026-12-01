@@ -1,0 +1,78 @@
+# Standalone file: never combines with upstream compose.override.yml.
+services:
+  db:
+    image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
+    environment:
+      POSTGRES_DB: rbac_test
+      POSTGRES_USER: rbac
+      POSTGRES_PASSWORD: local-synthetic-only
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U rbac -d rbac_test"]
+      interval: 2s
+      retries: 20
+    networks: [isolated]
+  backend:
+    build:
+      context: .
+      dockerfile: local/Dockerfile
+      target: backend
+    environment:
+      DATABASE_URL: postgresql://rbac:local-synthetic-only@db:5432/rbac_test
+      TEST_DATABASE_CONFIRM: rbac_test
+      PROJECT_NAME: Role Access Demo
+      SECRET_KEY: synthetic-only-signing-key-not-for-deployment-20261201
+      FIRST_SUPERUSER: admin@example.com
+      FIRST_SUPERUSER_PASSWORD: Local-demo-2026!
+      FASTAPI_ENV: development
+      FRONTEND_HOST: http://127.0.0.1:15173
+      SMTP_HOST: ""
+      SENTRY_DSN: ""
+    ports: ["127.0.0.1:18080:8000"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/utils/health-check/')"]
+      interval: 2s
+      retries: 20
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [isolated]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  frontend:
+    build:
+      context: .
+      dockerfile: local/Dockerfile
+      target: frontend
+    ports: ["127.0.0.1:15173:5173"]
+    healthcheck:
+      test: [CMD, bun, -e, "if (!(await fetch('http://127.0.0.1:5173')).ok) process.exit(1)"]
+      interval: 2s
+      retries: 20
+    networks: [isolated]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  browser:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: local/Dockerfile
+      target: browser
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    environment:
+      FIRST_SUPERUSER: admin@example.com
+      FIRST_SUPERUSER_PASSWORD: Local-demo-2026!
+    networks: [isolated]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    shm_size: 256mb
+networks:
+  isolated:
+    internal: true

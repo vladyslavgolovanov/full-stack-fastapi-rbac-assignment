@@ -52,6 +52,10 @@ def test_recovery_password(
     with (
         patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
         patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
+        patch("app.core.config.settings.EMAILS_FROM_EMAIL", "sender@example.com"),
+        patch(
+            "app.utils.emails.message.Message.send", return_value={"status": "captured"}
+        ) as send,
     ):
         email = "test@example.com"
         r = client.post(
@@ -62,6 +66,8 @@ def test_recovery_password(
         assert r.json() == {
             "message": "If that email is registered, we sent a password recovery link"
         }
+        send.assert_called_once()
+        assert send.call_args.kwargs["to"] == email
 
 
 def test_recovery_password_user_not_exits(

@@ -1,3 +1,7 @@
+# Role-based access assignment
+
+See [TAKE_HOME.md](TAKE_HOME.md) for the implementation, safe local setup, tests, and pending submission materials.
+
 # Full Stack FastAPI Template
 
 [![Test Docker Compose](../../actions/workflows/test-docker-compose.yml/badge.svg)](../../actions/workflows/test-docker-compose.yml)

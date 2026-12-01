@@ -20,12 +20,22 @@ client.setConfig({
 })
 
 const handleApiError = (error: Error) => {
+  if (!(error instanceof AxiosError)) return
+  const status = error.response?.status
+  const detail = error.response?.data?.detail
   if (
-    error instanceof AxiosError &&
-    [401, 403].includes(error.response?.status ?? 0)
+    status === 401 ||
+    detail === "Inactive user" ||
+    detail === "Could not validate credentials" ||
+    (status === 404 && error.config?.url?.endsWith("/users/me"))
   ) {
     localStorage.removeItem("access_token")
+    queryClient.clear()
     window.location.href = "/login"
+  } else if (status === 403) {
+    queryClient.removeQueries({ queryKey: ["users"] })
+    queryClient.invalidateQueries({ queryKey: ["currentUser"] })
+    window.location.href = "/"
   }
 }
 const queryClient = new QueryClient({

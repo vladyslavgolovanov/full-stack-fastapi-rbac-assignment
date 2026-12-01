@@ -19,9 +19,9 @@ function getUsersQueryOptions() {
 
 export const Route = createFileRoute("/_layout/admin")({
   component: Admin,
-  beforeLoad: async () => {
-    const { data: user } = await UsersService.readUserMe()
-    if (!user.is_superuser) {
+  beforeLoad: ({ context }) => {
+    const { user } = context
+    if (user.role === "member") {
       throw redirect({
         to: "/",
       })
@@ -45,7 +45,16 @@ function UsersTableContent() {
     isCurrentUser: currentUser?.id === user.id,
   }))
 
-  return <DataTable columns={columns} data={tableData} />
+  return (
+    <DataTable
+      columns={
+        currentUser?.role === "admin"
+          ? columns
+          : columns.filter((column) => column.id !== "actions")
+      }
+      data={tableData}
+    />
+  )
 }
 
 function UsersTable() {
@@ -57,16 +66,17 @@ function UsersTable() {
 }
 
 function Admin() {
+  const { user } = useAuth()
+  if (!user || user.role === "member")
+    return <p>You do not have access to this page.</p>
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Users</h1>
-          <p className="text-muted-foreground">
-            Manage user accounts and permissions
-          </p>
+          <p className="text-muted-foreground">View user accounts and access</p>
         </div>
-        <AddUser />
+        {user.role === "admin" && <AddUser />}
       </div>
       <UsersTable />
     </div>

@@ -3,17 +3,18 @@ import { createFileRoute } from "@tanstack/react-router"
 import { Search } from "lucide-react"
 import { Suspense } from "react"
 
-import { ItemsService } from "@/client"
+import { ItemsService, type UserPublic } from "@/client"
 import { DataTable } from "@/components/Common/DataTable"
 import AddItem from "@/components/Items/AddItem"
 import { columns } from "@/components/Items/columns"
 import PendingItems from "@/components/Pending/PendingItems"
+import useAuth from "@/hooks/useAuth"
 
-function getItemsQueryOptions() {
+function getItemsQueryOptions(user: UserPublic) {
   return {
     queryFn: async () =>
       (await ItemsService.readItems({ query: { skip: 0, limit: 100 } })).data,
-    queryKey: ["items"],
+    queryKey: ["items", user.id, user.role],
   }
 }
 
@@ -28,8 +29,8 @@ export const Route = createFileRoute("/_layout/items")({
   }),
 })
 
-function ItemsTableContent() {
-  const { data: items } = useSuspenseQuery(getItemsQueryOptions())
+function ItemsTableContent({ user }: { user: UserPublic }) {
+  const { data: items } = useSuspenseQuery(getItemsQueryOptions(user))
 
   if (items.data.length === 0) {
     return (
@@ -47,9 +48,11 @@ function ItemsTableContent() {
 }
 
 function ItemsTable() {
+  const { user } = useAuth()
+  if (!user) return <PendingItems />
   return (
-    <Suspense fallback={<PendingItems />}>
-      <ItemsTableContent />
+    <Suspense key={`${user.id}:${user.role}`} fallback={<PendingItems />}>
+      <ItemsTableContent user={user} />
     </Suspense>
   )
 }

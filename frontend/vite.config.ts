@@ -6,6 +6,12 @@ import { defineConfig } from "vite"
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  server: process.env.LOCAL_API_PROXY
+    ? {
+        allowedHosts: ["frontend"],
+        proxy: { "/api": { target: process.env.LOCAL_API_PROXY } },
+      }
+    : undefined,
   build: {
     outDir: "../backend/app/frontend",
     emptyOutDir: true,

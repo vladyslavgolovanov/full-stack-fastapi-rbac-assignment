@@ -4,7 +4,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.core.security import get_password_hash, verify_password
-from app.models import Item, ItemCreate, User, UserCreate, UserUpdate
+from app.models import Item, ItemCreate, Role, User, UserCreate, UserUpdate
 
 
 def create_user(*, session: Session, user_create: UserCreate) -> User:
@@ -19,6 +19,9 @@ def create_user(*, session: Session, user_create: UserCreate) -> User:
 
 def update_user(*, session: Session, db_user: User, user_in: UserUpdate) -> Any:
     user_data = user_in.model_dump(exclude_unset=True)
+    # A legacy false flag demotes an Admin but preserves an existing Manager.
+    if user_data.get("is_superuser") is False and "role" not in user_data:
+        user_data["role"] = Role.member if db_user.role == Role.admin else db_user.role
     extra_data = {}
     if "password" in user_data:
         password = user_data["password"]

@@ -1,5 +1,8 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
+import { AxiosError } from "axios"
+import { UsersService } from "@/client"
+
 import { Footer } from "@/components/Common/Footer"
 import AppSidebar from "@/components/Sidebar/AppSidebar"
 import {
@@ -16,6 +19,19 @@ export const Route = createFileRoute("/_layout")({
       throw redirect({
         to: "/login",
       })
+    }
+    try {
+      const { data: user } = await UsersService.readUserMe()
+      return { user }
+    } catch (error) {
+      if (
+        error instanceof AxiosError &&
+        [400, 401, 403, 404].includes(error.response?.status ?? 0)
+      ) {
+        localStorage.removeItem("access_token")
+        throw redirect({ to: "/login" })
+      }
+      throw error
     }
   },
 })

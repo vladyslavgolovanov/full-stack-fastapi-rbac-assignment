@@ -12,6 +12,9 @@ jobs:
   test-backend:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      DATABASE_URL: postgresql://postgres:changethis@localhost:5432/app_test
+      TEST_DATABASE_CONFIRM: app_test
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -27,6 +30,8 @@ jobs:
           version: "latest-known"
       - run: docker compose down -v --remove-orphans
       - run: docker compose up -d --wait db mailpit
+      - name: Create dedicated synthetic test database
+        run: docker compose exec -T db psql -U postgres -d app -c 'CREATE DATABASE app_test'
       - name: Migrate DB
         run: uv run bash scripts/prestart.sh
         working-directory: backend
